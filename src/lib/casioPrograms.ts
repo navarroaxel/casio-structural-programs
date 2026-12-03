@@ -23,6 +23,7 @@ function menuLines(o: {
   row0?: number;
   clear?: boolean;
   start?: number;
+  sweep?: string; // a free letter: clears the cursor column with a loop instead of one Locate per item
 }): string[] {
   const sel = o.sel ?? "S";
   const key = o.key ?? "W";
@@ -42,7 +43,9 @@ function menuLines(o: {
     ...(o.clear === false ? [] : ["ClrText"]),
     ...draw,
     `While ${o.flag}=1`,
-    Array.from({ length: o.count }, (_, k) => `Locate 1,${k + row0}," "`).join(":"),
+    o.sweep
+      ? `For 1→${o.sweep} To ${o.count}:Locate 1,${o.sweep}+${row0 - 1}," ":Next`
+      : Array.from({ length: o.count }, (_, k) => `Locate 1,${k + row0}," "`).join(":"),
     `Locate 1,${sel}+${row0 - 1},">"`,
     "While Getkey>0:WhileEnd",
     `0→${key}`,
@@ -406,15 +409,17 @@ const SIGMA_LOAD = [
   "{–R,R,R,G,G,R,R,–R,–R,–G,–G,–R}→List 8",
   "{–V,–V,O–V,O–V,V–O,V–O,V,V,V–O,V–O,O–V,O–V}→List 9",
 ];
-const sigmaVertical = (label: string[]) => [
-  // Mx: the section on the left, the diagram on the right (compression to the left of its baseline, tension to the right)
+// Each bow tie is a setup (the window) and a draw (the diagram and its values); the outline of the section goes between them.
+// The window of the vertical one: the section on the left, the diagram on the right (compression to the left of its baseline, tension to the right)
+const V_SETUP = [
   "0.9×E→L",
   "1.1×D+L→X",
   "1.3×E→V:(2.25×D+2×L+2)÷4.032→Z:If Z>V:Then Z→V:IfEnd",
-  // σ(Mx): σ = b·y
   "Cls",
   "ViewWindow –1.15×D,–1.15×D+4.032×V,1,–V,V,1",
-  ...OUTLINE_LINES,
+];
+// σ(Mx): σ = b·y
+const V_DRAW = [
   "If Abs (B)>0:Then",
   "L÷Abs (B×E)→K",
   "F-Line X,E,X,–E",
@@ -427,13 +432,11 @@ const sigmaVertical = (label: string[]) => [
   "IfEnd",
   "Next",
   "IfEnd",
-  ...label,
   "Text 1,70,B×E",
   "Text 57,70,–B×E",
-  ...SCREEN_PAUSE,
 ];
-const sigmaHorizontal = (label: string[]) => [
-  // σ(My): σ = a·x, the diagram below the section (compression above its baseline, tension below)
+// σ(My): σ = a·x, the diagram below the section (compression above its baseline, tension below)
+const H_SETUP = [
   "Cls",
   "0.6×E→L",
   "–1.1×E–L→I",
@@ -442,7 +445,8 @@ const sigmaHorizontal = (label: string[]) => [
   "If 1.15×D÷2.016>V:Then 1.15×D÷2.016→V:IfEnd",
   "(M+N)÷2→Z",
   "ViewWindow –2.016×V,2.016×V,1,Z–V,Z+V,1",
-  ...OUTLINE_LINES,
+];
+const H_DRAW = [
   "If Abs (C)>0:Then",
   "L÷Abs (C×D)→K",
   "F-Line –D,I,D,I",
@@ -455,11 +459,11 @@ const sigmaHorizontal = (label: string[]) => [
   "IfEnd",
   "Next",
   "IfEnd",
-  ...label,
   "Text 57,1,–C×D",
   "Text 57,70,C×D",
-  ...SCREEN_PAUSE,
 ];
+const sigmaVertical = (label: string[]) => [...V_SETUP, ...OUTLINE_LINES, ...label, ...V_DRAW, ...SCREEN_PAUSE];
+const sigmaHorizontal = (label: string[]) => [...H_SETUP, ...OUTLINE_LINES, ...label, ...H_DRAW, ...SCREEN_PAUSE];
 // EXCENTR: σ(Mx) is the vertical diagram and σ(My) the horizontal one, always
 const SIGMA_MX = sigmaVertical(['Text 1,1,"S(MX)"']);
 const SIGMA_MY = sigmaHorizontal(['Text 1,1,"S(MY)"']);
@@ -471,18 +475,27 @@ const SIGMA_LABEL_BY_ITEM = [
   'If List 10[19]=3:Then Text 1,1,"S(MX)":IfEnd',
   'If List 10[19]=4:Then Text 1,1,"S(MY)":IfEnd',
 ];
+// One copy of the load, the outline, the label and the pause: only the window and the diagram depend on the flag.
 const SIGMA_BY_FACE_VIEW = [
   "0→List 10[15]",
   "If List 10[19]=3:Then If List 10[14]=1:Then 1→List 10[15]:IfEnd:IfEnd",
   "If List 10[19]=4:Then If List 10[14]=2:Then 1→List 10[15]:IfEnd:IfEnd",
-  "If List 10[15]=1:Then",
   ...SIGMA_LOAD,
-  ...sigmaVertical(SIGMA_LABEL_BY_ITEM),
+  "If List 10[15]=1:Then",
+  ...V_SETUP,
   "IfEnd",
   "If List 10[15]=0:Then",
-  ...SIGMA_LOAD,
-  ...sigmaHorizontal(SIGMA_LABEL_BY_ITEM),
+  ...H_SETUP,
   "IfEnd",
+  ...OUTLINE_LINES,
+  ...SIGMA_LABEL_BY_ITEM,
+  "If List 10[15]=1:Then",
+  ...V_DRAW,
+  "IfEnd",
+  "If List 10[15]=0:Then",
+  ...H_DRAW,
+  "IfEnd",
+  ...SCREEN_PAUSE,
 ];
 // The face drawn in XY from List 10: outline, axes, neutral axis, a dot and a square on the critical corner and σ at the four
 // corners, written at the corners of the screen (top-left is −x +y). σ = c + b·y + a·x with A = c, B = b, C = a, D = hx, E = hy.
@@ -599,31 +612,23 @@ const RESULTANT_VIEW = [
   "F-Line List 10[43],List 10[44],List 10[31],List 10[32]",
   "PlotOn List 10[57],List 10[58]:PlotOn List 10[59],List 10[60]",
   // σ of both signs: two triangles that meet at the E.N.; otherwise one trapezoid
-  "If List 10[54]=1:Then",
-  "F-Line List 10[43],List 10[44],List 10[35],List 10[36]:F-Line List 10[35],List 10[36],List 10[21],List 10[22]",
-  "F-Line List 10[21],List 10[22],List 10[33],List 10[34]:F-Line List 10[33],List 10[34],List 10[41],List 10[42]",
-  "IfEnd",
-  "If List 10[54]=0:Then",
-  "F-Line List 10[43],List 10[44],List 10[35],List 10[36]:F-Line List 10[35],List 10[36],List 10[33],List 10[34]",
+  "F-Line List 10[43],List 10[44],List 10[35],List 10[36]",
+  "If List 10[54]=1:Then F-Line List 10[35],List 10[36],List 10[21],List 10[22]:F-Line List 10[21],List 10[22],List 10[33],List 10[34]:IfEnd",
+  "If List 10[54]=0:Then F-Line List 10[35],List 10[36],List 10[33],List 10[34]:IfEnd",
   "F-Line List 10[33],List 10[34],List 10[41],List 10[42]",
-  "IfEnd",
   // the compression hatched with its ordinates
   "List 10[52]→G:List 10[51]→W",
-  "If List 10[54]=1:Then",
-  "For 1→J To 7",
-  "G×J÷8→T",
+  // the hatch: ordinates at T = O + (P–O)·J/8, for J = I…K; both signs: from the E.N. to the extreme, otherwise only if the compression exists
+  "0→O:G→P:1→I:7→K:0→Q",
+  "If List 10[54]=0:Then G→O:W→P:0→I:8→K:IfEnd",
+  "If List 10[54]=1:Then 1→Q:IfEnd",
+  "If List 10[54]=0:Then If W<0:Then 1→Q:IfEnd:IfEnd",
+  "If Q=1:Then",
+  "For I→J To K",
+  "O+(P–O)×J÷8→T",
   "List 10[43]+List 10[45]×(T–G)→X:List 10[44]+List 10[46]×(T–G)→Y",
   "F-Line X,Y,X+List 10[47]×List 10[50]×T×List 10[49],Y+List 10[48]×List 10[50]×T×List 10[49]",
   "Next",
-  "IfEnd",
-  "If List 10[54]=0:Then",
-  "If W<0:Then",
-  "For 0→J To 8",
-  "G+(W–G)×J÷8→T",
-  "List 10[43]+List 10[45]×(T–G)→X:List 10[44]+List 10[46]×(T–G)→Y",
-  "F-Line X,Y,X+List 10[47]×List 10[50]×T×List 10[49],Y+List 10[48]×List 10[50]×T×List 10[49]",
-  "Next",
-  "IfEnd",
   "IfEnd",
   'Text 1,1,"SMAX":Text 1,22,List 10[55]',
   'Text 57,1,"SMIN":Text 57,22,List 10[56]',
@@ -753,7 +758,7 @@ export const SECCION_LINES = [
   "List 6[K]÷10→F:List 7[K]÷20→H",
   "If T=1:Then G→V:–B→W:E→Z:D→L:IfEnd",
   "If T=2:Then B→V:G→W:D→Z:E→L:IfEnd",
-  `{M,V,W,Z,L,1,A,C,F,H,K,U,S,T,${Array(46).fill("0").join(",")}}→List 10`,
+  "{M,V,W,Z,L,1,A,C,F,H,K,U,S,T}→List 10:60→Dim List 10",
   "While List 10[20]=0",
   "List 10[11]→K",
   ...menuLines({
@@ -763,6 +768,7 @@ export const SECCION_LINES = [
     flag: "Y",
     sel: "R",
     row0: 1,
+    sweep: "X",
     draw: [
       'Locate 3,1,"DATOS"',
       'Locate 3,2,"CARA Y EJE NEUTRO"',

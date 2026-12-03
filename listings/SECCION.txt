@@ -63,7 +63,7 @@ List 2[K]÷20→A:List 1[K]÷20→C
 List 6[K]÷10→F:List 7[K]÷20→H
 If T=1:Then G→V:–B→W:E→Z:D→L:IfEnd
 If T=2:Then B→V:G→W:D→Z:E→L:IfEnd
-{M,V,W,Z,L,1,A,C,F,H,K,U,S,T,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}→List 10
+{M,V,W,Z,L,1,A,C,F,H,K,U,S,T}→List 10:60→Dim List 10
 While List 10[20]=0
 List 10[11]→K
 1→R:1→Y
@@ -76,7 +76,7 @@ Locate 3,5,"CORTE RESULTANTE⁵"
 Locate 3,6,"OTRA SECCION⁶"
 Locate 3,7,"SALIR⁰"
 While Y=1
-Locate 1,1," ":Locate 1,2," ":Locate 1,3," ":Locate 1,4," ":Locate 1,5," ":Locate 1,6," ":Locate 1,7," "
+For 1→X To 7:Locate 1,X+0," ":Next
 Locate 1,R+0,">"
 While Getkey>0:WhileEnd
 0→W
@@ -158,21 +158,35 @@ If List 10[19]<5:Then
 0→List 10[15]
 If List 10[19]=3:Then If List 10[14]=1:Then 1→List 10[15]:IfEnd:IfEnd
 If List 10[19]=4:Then If List 10[14]=2:Then 1→List 10[15]:IfEnd:IfEnd
-If List 10[15]=1:Then
 List 10[1]→A:List 10[2]→B:List 10[3]→C:List 10[4]→D:List 10[5]→E
 List 10[6]→F:List 10[7]→R:List 10[8]→V:List 10[9]→O:List 10[10]→G
 {–R,R,R,G,G,R,R,–R,–R,–G,–G,–R}→List 8
 {–V,–V,O–V,O–V,V–O,V–O,V,V,V–O,V–O,O–V,O–V}→List 9
+If List 10[15]=1:Then
 0.9×E→L
 1.1×D+L→X
 1.3×E→V:(2.25×D+2×L+2)÷4.032→Z:If Z>V:Then Z→V:IfEnd
 Cls
 ViewWindow –1.15×D,–1.15×D+4.032×V,1,–V,V,1
+IfEnd
+If List 10[15]=0:Then
+Cls
+0.6×E→L
+–1.1×E–L→I
+1.15×E→M:I–L–0.1×E→N
+(M–N)÷2→V
+If 1.15×D÷2.016>V:Then 1.15×D÷2.016→V:IfEnd
+(M+N)÷2→Z
+ViewWindow –2.016×V,2.016×V,1,Z–V,Z+V,1
+IfEnd
 For 1→N To 12
 N+1→Z:If Z=13:Then 1→Z:IfEnd
 If F=1:Then F-Line List 8[N],List 9[N],List 8[Z],List 9[Z]:IfEnd
 If F=2:Then F-Line List 9[N],List 8[N],List 9[Z],List 8[Z]:IfEnd
 Next
+If List 10[19]=3:Then Text 1,1,"S(MX)":IfEnd
+If List 10[19]=4:Then Text 1,1,"S(MY)":IfEnd
+If List 10[15]=1:Then
 If Abs (B)>0:Then
 L÷Abs (B×E)→K
 F-Line X,E,X,–E
@@ -185,31 +199,10 @@ F-Line X,E×J÷8,X+K×B×E×J÷8,E×J÷8
 IfEnd
 Next
 IfEnd
-If List 10[19]=3:Then Text 1,1,"S(MX)":IfEnd
-If List 10[19]=4:Then Text 1,1,"S(MY)":IfEnd
 Text 1,70,B×E
 Text 57,70,–B×E
-While Getkey>0:WhileEnd
-While Getkey=0:WhileEnd
 IfEnd
 If List 10[15]=0:Then
-List 10[1]→A:List 10[2]→B:List 10[3]→C:List 10[4]→D:List 10[5]→E
-List 10[6]→F:List 10[7]→R:List 10[8]→V:List 10[9]→O:List 10[10]→G
-{–R,R,R,G,G,R,R,–R,–R,–G,–G,–R}→List 8
-{–V,–V,O–V,O–V,V–O,V–O,V,V,V–O,V–O,O–V,O–V}→List 9
-Cls
-0.6×E→L
-–1.1×E–L→I
-1.15×E→M:I–L–0.1×E→N
-(M–N)÷2→V
-If 1.15×D÷2.016>V:Then 1.15×D÷2.016→V:IfEnd
-(M+N)÷2→Z
-ViewWindow –2.016×V,2.016×V,1,Z–V,Z+V,1
-For 1→N To 12
-N+1→Z:If Z=13:Then 1→Z:IfEnd
-If F=1:Then F-Line List 8[N],List 9[N],List 8[Z],List 9[Z]:IfEnd
-If F=2:Then F-Line List 9[N],List 8[N],List 9[Z],List 8[Z]:IfEnd
-Next
 If Abs (C)>0:Then
 L÷Abs (C×D)→K
 F-Line –D,I,D,I
@@ -222,13 +215,11 @@ F-Line D×J÷8,I,D×J÷8,I–K×C×D×J÷8
 IfEnd
 Next
 IfEnd
-If List 10[19]=3:Then Text 1,1,"S(MX)":IfEnd
-If List 10[19]=4:Then Text 1,1,"S(MY)":IfEnd
 Text 57,1,–C×D
 Text 57,70,C×D
+IfEnd
 While Getkey>0:WhileEnd
 While Getkey=0:WhileEnd
-IfEnd
 IfEnd
 IfEnd
 If List 10[19]=5:Then
@@ -309,30 +300,21 @@ F-Line List 10[25],List 10[26],List 10[27],List 10[28]
 F-Line List 10[41],List 10[42],List 10[29],List 10[30]
 F-Line List 10[43],List 10[44],List 10[31],List 10[32]
 PlotOn List 10[57],List 10[58]:PlotOn List 10[59],List 10[60]
-If List 10[54]=1:Then
-F-Line List 10[43],List 10[44],List 10[35],List 10[36]:F-Line List 10[35],List 10[36],List 10[21],List 10[22]
-F-Line List 10[21],List 10[22],List 10[33],List 10[34]:F-Line List 10[33],List 10[34],List 10[41],List 10[42]
-IfEnd
-If List 10[54]=0:Then
-F-Line List 10[43],List 10[44],List 10[35],List 10[36]:F-Line List 10[35],List 10[36],List 10[33],List 10[34]
+F-Line List 10[43],List 10[44],List 10[35],List 10[36]
+If List 10[54]=1:Then F-Line List 10[35],List 10[36],List 10[21],List 10[22]:F-Line List 10[21],List 10[22],List 10[33],List 10[34]:IfEnd
+If List 10[54]=0:Then F-Line List 10[35],List 10[36],List 10[33],List 10[34]:IfEnd
 F-Line List 10[33],List 10[34],List 10[41],List 10[42]
-IfEnd
 List 10[52]→G:List 10[51]→W
-If List 10[54]=1:Then
-For 1→J To 7
-G×J÷8→T
+0→O:G→P:1→I:7→K:0→Q
+If List 10[54]=0:Then G→O:W→P:0→I:8→K:IfEnd
+If List 10[54]=1:Then 1→Q:IfEnd
+If List 10[54]=0:Then If W<0:Then 1→Q:IfEnd:IfEnd
+If Q=1:Then
+For I→J To K
+O+(P–O)×J÷8→T
 List 10[43]+List 10[45]×(T–G)→X:List 10[44]+List 10[46]×(T–G)→Y
 F-Line X,Y,X+List 10[47]×List 10[50]×T×List 10[49],Y+List 10[48]×List 10[50]×T×List 10[49]
 Next
-IfEnd
-If List 10[54]=0:Then
-If W<0:Then
-For 0→J To 8
-G+(W–G)×J÷8→T
-List 10[43]+List 10[45]×(T–G)→X:List 10[44]+List 10[46]×(T–G)→Y
-F-Line X,Y,X+List 10[47]×List 10[50]×T×List 10[49],Y+List 10[48]×List 10[50]×T×List 10[49]
-Next
-IfEnd
 IfEnd
 Text 1,1,"SMAX":Text 1,22,List 10[55]
 Text 57,1,"SMIN":Text 57,22,List 10[56]
