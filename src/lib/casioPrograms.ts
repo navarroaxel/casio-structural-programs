@@ -435,7 +435,7 @@ const V_DRAW = [
   "Text 1,70,B×E",
   "Text 57,70,–B×E",
 ];
-// σ(My): σ = a·x, the diagram below the section (compression above its baseline, tension below)
+// σ(My): σ = a·x, the diagram below the section (tension above its baseline, compression below, as in the app)
 const H_SETUP = [
   "Cls",
   "0.6×E→L",
@@ -450,12 +450,12 @@ const H_DRAW = [
   "If Abs (C)>0:Then",
   "L÷Abs (C×D)→K",
   "F-Line –D,I,D,I",
-  "F-Line –D,I,–D,I+K×C×D",
-  "F-Line D,I,D,I–K×C×D",
-  "F-Line –D,I+K×C×D,D,I–K×C×D",
+  "F-Line –D,I,–D,I–K×C×D",
+  "F-Line D,I,D,I+K×C×D",
+  "F-Line –D,I–K×C×D,D,I+K×C×D",
   "For –8→J To 8",
   "If C×D×J<0:Then",
-  "F-Line D×J÷8,I,D×J÷8,I–K×C×D×J÷8",
+  "F-Line D×J÷8,I,D×J÷8,I+K×C×D×J÷8",
   "IfEnd",
   "Next",
   "IfEnd",

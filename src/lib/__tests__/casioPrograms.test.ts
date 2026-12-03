@@ -1440,16 +1440,16 @@ describe("the diagrams of the normal stresses σ(Mx) and σ(My) (SECCION and EXC
     const K2 = L2 / Math.abs(c * sec.hx);
     const tip2 = c * sec.hx * K2;
     near(pg.segments[12], [-sec.hx, yb, sec.hx, yb]);
-    near(pg.segments[13], [-sec.hx, yb, -sec.hx, yb + tip2]);
-    near(pg.segments[14], [sec.hx, yb, sec.hx, yb - tip2]);
-    near(pg.segments[15], [-sec.hx, yb + tip2, sec.hx, yb - tip2]);
+    near(pg.segments[13], [-sec.hx, yb, -sec.hx, yb - tip2]);
+    near(pg.segments[14], [sec.hx, yb, sec.hx, yb + tip2]);
+    near(pg.segments[15], [-sec.hx, yb - tip2, sec.hx, yb + tip2]);
     const hatch2 = pg.segments.slice(16);
     expect(hatch2).toHaveLength(8);
     hatch2.forEach(([x1, y1, x2, y2]) => {
       expect(x1).toBe(x2);
       expect(c * x1).toBeLessThan(0);
       expect(y1).toBe(yb);
-      expect(y2).toBeCloseTo(yb - K2 * c * x1, 9);
+      expect(y2).toBeCloseTo(yb + K2 * c * x1, 9); // tension above the baseline, compression below, as in the app
     });
     expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(-c * sec.hx, 6), expect.closeTo(c * sec.hx, 6)]);
   };
