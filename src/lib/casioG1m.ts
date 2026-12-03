@@ -7,7 +7,7 @@
 //   content: 10 bytes (8 of password, none = zeros, + 2 zeros) + the program tokens, each line closed by 0x0D, then 1-4
 //   zero bytes so that the content length is a multiple of 4.
 // Tokens: ASCII for letters, digits and most symbols; one byte for → (0E) ◢ (0C) ≤ (10) (–) (87) + (89) − (99) × (A9) ÷ (B9)
-// Abs (97) √ (86) Cls (D1) ViewWindow (EB); two bytes for If / Then / Else / IfEnd / For / To / Next / Stop / While / WhileEnd / Text / Horizontal / Vertical / F-Line / PlotOn / Circle / ClrText / Locate (F7xx), Intg (DE), List (7F51) and Getkey (7F8F). Codes from Cahute's
+// Abs (97) √ (86) Cls (D1) ViewWindow (EB); two bytes for If / Then / Else / IfEnd / For / To / Next / Stop / While / WhileEnd / Text / Horizontal / Vertical / F-Line / PlotOn / Circle / ClrText / Locate (F7xx), Intg (DE), List (7F51), Dim (7F46) and Getkey (7F8F). Codes from Cahute's
 // chars.toml, the same table as the fx-9860G's own. Presentation of the program only; the calculator is the judge.
 
 const KEYWORDS: [string, number[]][] = [
@@ -22,6 +22,7 @@ const KEYWORDS: [string, number[]][] = [
   ["Next", [0xf7, 0x07]],
   ["Stop", [0xf7, 0x0e]],
   ["Abs ", [0x97]],
+  ["Dim ", [0x7f, 0x46]],
   ["List ", [0x7f, 0x51]],
   ["WhileEnd", [0xf7, 0x09]],
   ["While ", [0xf7, 0x08]],
@@ -44,6 +45,8 @@ const SUPERSCRIPT: Record<string, number[]> = Object.fromEntries([..."⁰¹²³�
 // the "Mini Latin" letters of the fx-9860G (E7 followed by the ASCII code: E761-E77A small letters, E741-E75A capitals; EactMaker
 // uses them for subscripts): inside a string, the Unicode subscript letters write the subscripts of Mmax, Imin, Pmax…
 const MINI: Record<string, number> = { "ₐ": 0x61, "ₘ": 0x6d, "ₓ": 0x78, "ᵢ": 0x69, "ₙ": 0x6e };
+// Greek letters: σ is E651 (read from a program typed on a real calculator)
+const GREEK: Record<string, number[]> = { "σ": [0xe6, 0x51] };
 const SYMBOLS: Record<string, number> = { "√": 0x86, "→": 0x0e, "◢": 0x0c, "≤": 0x10, "×": 0xa9, "÷": 0xb9 };
 // after one of these a minus is the sign of a number, not a subtraction
 const OPENS = new Set([0x0d, 0x3a, 0x28, 0x0e, 0x3d, 0x3e, 0x3c, 0x89, 0x99, 0xa9, 0xb9, 0x87, 0x2c, 0x5b, 0x7b]);
@@ -58,6 +61,11 @@ export function tokenizeLine(line: string): number[] {
       const o = ch.charCodeAt(0);
       if (ch in MINI) {
         out.push(0xe7, MINI[ch]);
+        i++;
+        continue;
+      }
+      if (ch in GREEK) {
+        out.push(...GREEK[ch]);
         i++;
         continue;
       }

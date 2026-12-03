@@ -24,7 +24,7 @@ function read(file: Uint8Array) {
 }
 
 // The same table the other way round, for the few tokens the programs use (display text of each code).
-const TWO = new Map([["f700", "If "], ["f701", "Then "], ["f702", "Else "], ["f703", "IfEnd"], ["f704", "For "], ["f705", " To "], ["f707", "Next"], ["f70e", "Stop"], ["7f51", "List "], ["f708", "While "], ["f709", "WhileEnd"], ["f7a4", "Horizontal "], ["f7a7", "F-Line "], ["f7a5", "Text "], ["f7a3", "Vertical "], ["f7a8", "PlotOn "], ["f7a6", "Circle "], ["7f8f", "Getkey"], ["f718", "ClrText"], ["f710", "Locate "], ...[..."⁰¹²³⁴⁵⁶⁷⁸⁹"].map((c, d) => [`e5c${d}`, c] as [string, string]), ["e761", "ₐ"], ["e76d", "ₘ"], ["e778", "ₓ"], ["e769", "ᵢ"], ["e76e", "ₙ"]]);
+const TWO = new Map([["f700", "If "], ["f701", "Then "], ["f702", "Else "], ["f703", "IfEnd"], ["f704", "For "], ["f705", " To "], ["f707", "Next"], ["f70e", "Stop"], ["7f51", "List "], ["7f46", "Dim "], ["f708", "While "], ["f709", "WhileEnd"], ["f7a4", "Horizontal "], ["f7a7", "F-Line "], ["f7a5", "Text "], ["f7a3", "Vertical "], ["f7a8", "PlotOn "], ["f7a6", "Circle "], ["7f8f", "Getkey"], ["f718", "ClrText"], ["f710", "Locate "], ...[..."⁰¹²³⁴⁵⁶⁷⁸⁹"].map((c, d) => [`e5c${d}`, c] as [string, string]), ["e651", "σ"], ["e761", "ₐ"], ["e76d", "ₘ"], ["e778", "ₓ"], ["e769", "ᵢ"], ["e76e", "ₙ"]]);
 const ONE = new Map([[0x0e, "→"], [0x0c, "◢"], [0x10, "≤"], [0x87, "–"], [0x89, "+"], [0x99, "–"], [0xa9, "×"], [0xb9, "÷"], [0x97, "Abs "], [0xde, "Intg "], [0x86, "√"], [0xd1, "Cls"], [0xeb, "ViewWindow "]]);
 function decode(bytes: number[]): string {
   let out = "";
@@ -73,6 +73,8 @@ describe("Casio .g1m builder", () => {
     expect(hex("Next")).toBe("f7 07");
     expect(hex("Stop")).toBe("f7 0e");
     expect(hex("List 1[I]÷20→D")).toBe("7f 51 31 5b 49 5d b9 32 30 0e 44");
+    expect(hex("60→Dim List 10")).toBe("36 30 0e 7f 46 7f 51 31 30"); // Dim is the token 7F46, not the letters D-i-m (syntax error)
+    expect(hex('Locate 1,2,"σMAX"')).toBe("f7 10 31 2c 32 2c 22 e6 51 4d 41 58 22"); // σ is E651
     expect(hex("Abs (M–W)")).toBe("97 28 4d 99 57 29");
     expect(hex("–F◢")).toBe("87 46 0c"); // (–) at the start of a line
     expect(hex("√(M×M)→L")).toBe("86 28 4d a9 4d 29 0e 4c");

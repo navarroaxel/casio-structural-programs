@@ -196,10 +196,9 @@ export function runBasic(lines: string[], inputs: number[], gfx: Gfx = newGfx(),
       out.push(s.slice(1, -1));
       pc++;
     } else {
-      const dim = /^(\d+)→Dim List (\d+)$/.exec(s); // n→Dim List m: resizes, the new elements are 0
+      const dim = /^(\d+)→Dim List (\d+)$/.exec(s); // n→Dim List m: the calculator may zero the WHOLE list (a program must not rely on the old contents)
       if (dim) {
-        const l = (L[+dim[2]] ??= [0]);
-        while (l.length <= +dim[1]) l.push(0);
+        L[+dim[2]] = new Array(+dim[1] + 1).fill(0);
         pc++;
         continue;
       }
