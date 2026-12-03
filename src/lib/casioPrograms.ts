@@ -395,6 +395,8 @@ export const REACC_LINES = [
 // outlined (the screen has no colour); the values at the ends are written in the corners. The block reads its data from
 // List 10 — {c, b, a, hx, hy, face, bf/2, h/2, tf, tw/2} with σ = c + b·y + a·x (kg/cm² or kN/cm²), the half sides in the
 // axes of the face — and clobbers every letter, so it goes last in a program; it uses the lists 8 and 9 for the outline.
+// A number shown on the graph screen is rounded to 2 decimals (the calculator would print 10 digits and the values collide with the axis names)
+const R2 = (e: string) => `Intg ((${e})×100+0.5)÷100`;
 const SCREEN_PAUSE = ["While Getkey>0:WhileEnd", "While Getkey=0:WhileEnd"];
 const OUTLINE_LINES = [
   "For 1→N To 12",
@@ -432,8 +434,8 @@ const V_DRAW = [
   "IfEnd",
   "Next",
   "IfEnd",
-  "Text 1,70,B×E",
-  "Text 57,70,–B×E",
+  `Text 1,70,${R2("B×E")}`,
+  `Text 57,70,${R2("–B×E")}`,
 ];
 // σ(My): σ = a·x, the diagram below the section (tension above its baseline, compression below, as in the app)
 const H_SETUP = [
@@ -459,8 +461,8 @@ const H_DRAW = [
   "IfEnd",
   "Next",
   "IfEnd",
-  "Text 57,1,–C×D",
-  "Text 57,70,C×D",
+  `Text 57,1,${R2("–C×D")}`,
+  `Text 57,70,${R2("C×D")}`,
 ];
 const sigmaVertical = (label: string[]) => [...V_SETUP, ...OUTLINE_LINES, ...label, ...V_DRAW, ...SCREEN_PAUSE];
 const sigmaHorizontal = (label: string[]) => [...H_SETUP, ...OUTLINE_LINES, ...label, ...H_DRAW, ...SCREEN_PAUSE];
@@ -521,10 +523,10 @@ const FACE_VIEW = [
   "J×K×D→X:J×L×E→Y:V÷10→R",
   "PlotOn X,Y",
   "F-Line X–R,Y–R,X+R,Y–R:F-Line X+R,Y–R,X+R,Y+R:F-Line X+R,Y+R,X–R,Y+R:F-Line X–R,Y+R,X–R,Y–R",
-  "Text 1,1,A–C×D+B×E",
-  "Text 1,70,A+C×D+B×E",
-  "Text 57,1,A–C×D–B×E",
-  "Text 57,70,A+C×D–B×E",
+  `Text 1,1,${R2("A–C×D+B×E")}`,
+  `Text 1,70,${R2("A+C×D+B×E")}`,
+  `Text 57,1,${R2("A–C×D–B×E")}`,
+  `Text 57,70,${R2("A+C×D–B×E")}`,
   ...SCREEN_PAUSE,
 ];
 // The resultant ("oblique") diagram of the section cut, from List 10, as in the guide's step 8: the neutral axis, the two lines
@@ -567,7 +569,7 @@ const RESULTANT_VIEW = [
   "If Abs (O)≤Abs (T):Then 0.6×R÷Abs (T)→S:IfEnd",
   // scalars
   "I→List 10[45]:J→List 10[46]:M→List 10[47]:N→List 10[48]:S→List 10[49]:H→List 10[50]",
-  "W→List 10[51]:G→List 10[52]:O→List 10[55]:T→List 10[56]:P→List 10[57]:Q→List 10[58]:U→List 10[59]:V→List 10[60]",
+  `W→List 10[51]:G→List 10[52]:${R2("O")}→List 10[55]:${R2("T")}→List 10[56]:P→List 10[57]:Q→List 10[58]:U→List 10[59]:V→List 10[60]`,
   "0→List 10[54]:If T<0:Then If O>0:Then 1→List 10[54]:IfEnd:IfEnd",
   "0→List 10[53]:If Abs (A)÷H≤3×R:Then 1→List 10[53]:IfEnd",
   // points: the foot of the E.N. on the baseline, the baseline's ends (0.18·R beyond the extremes), the extremes' points
@@ -647,11 +649,11 @@ const DATA_VIEW = [
   'Locate 1,1,"IPB":Locate 5,1,Z',
   'Locate 11,1,"CARA":Locate 16,1,F',
   'Locate 1,2,"σMAX":Locate 10,2,U',
-  'Locate 1,3,"ADM":Locate 5,3,S:Locate 10,3,"RAZON":Locate 16,3,U÷S',
+  `Locate 1,3,"ADM":Locate 5,3,S:Locate 10,3,"RAZON":Locate 16,3,${R2("U÷S")}`,
   'Locate 1,4,"RAICES DEL E.N. (CM)"',
-  'If Abs (D)>0:Then Locate 1,5,"X (Y=0)":Locate 9,5,–A÷D:IfEnd',
+  `If Abs (D)>0:Then Locate 1,5,"X (Y=0)":Locate 9,5,${R2("–A÷D")}:IfEnd`,
   'If D=0:Then Locate 1,5,"NO CORTA EL EJE X":IfEnd',
-  'If Abs (E)>0:Then Locate 1,6,"Y (X=0)":Locate 9,6,–A÷E:IfEnd',
+  `If Abs (E)>0:Then Locate 1,6,"Y (X=0)":Locate 9,6,${R2("–A÷E")}:IfEnd`,
   'If E=0:Then Locate 1,6,"NO CORTA EL EJE Y":IfEnd',
   ...SCREEN_PAUSE,
 ];

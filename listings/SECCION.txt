@@ -113,11 +113,11 @@ List 1[K]→Z
 Locate 1,1,"IPB":Locate 5,1,Z
 Locate 11,1,"CARA":Locate 16,1,F
 Locate 1,2,"σMAX":Locate 10,2,U
-Locate 1,3,"ADM":Locate 5,3,S:Locate 10,3,"RAZON":Locate 16,3,U÷S
+Locate 1,3,"ADM":Locate 5,3,S:Locate 10,3,"RAZON":Locate 16,3,Intg ((U÷S)×100+0.5)÷100
 Locate 1,4,"RAICES DEL E.N. (CM)"
-If Abs (D)>0:Then Locate 1,5,"X (Y=0)":Locate 9,5,–A÷D:IfEnd
+If Abs (D)>0:Then Locate 1,5,"X (Y=0)":Locate 9,5,Intg ((–A÷D)×100+0.5)÷100:IfEnd
 If D=0:Then Locate 1,5,"NO CORTA EL EJE X":IfEnd
-If Abs (E)>0:Then Locate 1,6,"Y (X=0)":Locate 9,6,–A÷E:IfEnd
+If Abs (E)>0:Then Locate 1,6,"Y (X=0)":Locate 9,6,Intg ((–A÷E)×100+0.5)÷100:IfEnd
 If E=0:Then Locate 1,6,"NO CORTA EL EJE Y":IfEnd
 While Getkey>0:WhileEnd
 While Getkey=0:WhileEnd
@@ -150,10 +150,10 @@ Abs (B×E)+Abs (C×D)→M
 J×K×D→X:J×L×E→Y:V÷10→R
 PlotOn X,Y
 F-Line X–R,Y–R,X+R,Y–R:F-Line X+R,Y–R,X+R,Y+R:F-Line X+R,Y+R,X–R,Y+R:F-Line X–R,Y+R,X–R,Y–R
-Text 1,1,A–C×D+B×E
-Text 1,70,A+C×D+B×E
-Text 57,1,A–C×D–B×E
-Text 57,70,A+C×D–B×E
+Text 1,1,Intg ((A–C×D+B×E)×100+0.5)÷100
+Text 1,70,Intg ((A+C×D+B×E)×100+0.5)÷100
+Text 57,1,Intg ((A–C×D–B×E)×100+0.5)÷100
+Text 57,70,Intg ((A+C×D–B×E)×100+0.5)÷100
 While Getkey>0:WhileEnd
 While Getkey=0:WhileEnd
 IfEnd
@@ -203,8 +203,8 @@ F-Line X,E×J÷8,X+K×B×E×J÷8,E×J÷8
 IfEnd
 Next
 IfEnd
-Text 1,70,B×E
-Text 57,70,–B×E
+Text 1,70,Intg ((B×E)×100+0.5)÷100
+Text 57,70,Intg ((–B×E)×100+0.5)÷100
 IfEnd
 If List 10[15]=0:Then
 If Abs (C)>0:Then
@@ -219,8 +219,8 @@ F-Line D×J÷8,I,D×J÷8,I+K×C×D×J÷8
 IfEnd
 Next
 IfEnd
-Text 57,1,–C×D
-Text 57,70,C×D
+Text 57,1,Intg ((–C×D)×100+0.5)÷100
+Text 57,70,Intg ((C×D)×100+0.5)÷100
 IfEnd
 While Getkey>0:WhileEnd
 While Getkey=0:WhileEnd
@@ -261,7 +261,7 @@ O÷H→W:T÷H→G:–A÷H→X:1.3×R→Y
 If Abs (O)>Abs (T):Then 0.6×R÷Abs (O)→S:IfEnd
 If Abs (O)≤Abs (T):Then 0.6×R÷Abs (T)→S:IfEnd
 I→List 10[45]:J→List 10[46]:M→List 10[47]:N→List 10[48]:S→List 10[49]:H→List 10[50]
-W→List 10[51]:G→List 10[52]:O→List 10[55]:T→List 10[56]:P→List 10[57]:Q→List 10[58]:U→List 10[59]:V→List 10[60]
+W→List 10[51]:G→List 10[52]:Intg ((O)×100+0.5)÷100→List 10[55]:Intg ((T)×100+0.5)÷100→List 10[56]:P→List 10[57]:Q→List 10[58]:U→List 10[59]:V→List 10[60]
 0→List 10[54]:If T<0:Then If O>0:Then 1→List 10[54]:IfEnd:IfEnd
 0→List 10[53]:If Abs (A)÷H≤3×R:Then 1→List 10[53]:IfEnd
 I×X+M×Y→List 10[21]:J×X+N×Y→List 10[22]
