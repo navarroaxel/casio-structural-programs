@@ -643,7 +643,9 @@ const DATA_VIEW = [
   "If F=1:Then –C→D:B→E:IfEnd",
   "If F=2:Then B→D:C→E:IfEnd",
   "ClrText",
-  'Locate 1,1,"IPB":Locate 5,1,List 1[K]:Locate 11,1,"CARA":Locate 16,1,F',
+  "List 1[K]→Z",
+  'Locate 1,1,"IPB":Locate 5,1,Z',
+  'Locate 11,1,"CARA":Locate 16,1,F',
   'Locate 1,2,"SIGMAMAX":Locate 10,2,U',
   'Locate 1,3,"ADM":Locate 5,3,S:Locate 10,3,"RAZON":Locate 16,3,U÷S',
   'Locate 1,4,"RAICES DEL E.N. (CM)"',
@@ -758,7 +760,10 @@ export const SECCION_LINES = [
   "List 6[K]÷10→F:List 7[K]÷20→H",
   "If T=1:Then G→V:–B→W:E→Z:D→L:IfEnd",
   "If T=2:Then B→V:G→W:D→Z:E→L:IfEnd",
-  "{M,V,W,Z,L,1,A,C,F,H,K,U,S,T}→List 10:60→Dim List 10",
+  // Dim first: on the calculator it can zero the whole list, so the data is written element by element AFTER it
+  "60→Dim List 10",
+  "M→List 10[1]:V→List 10[2]:W→List 10[3]:Z→List 10[4]:L→List 10[5]:1→List 10[6]:A→List 10[7]",
+  "C→List 10[8]:F→List 10[9]:H→List 10[10]:K→List 10[11]:U→List 10[12]:S→List 10[13]:T→List 10[14]",
   "While List 10[20]=0",
   "List 10[11]→K",
   ...menuLines({

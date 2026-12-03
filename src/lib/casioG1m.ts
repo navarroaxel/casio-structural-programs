@@ -7,7 +7,7 @@
 //   content: 10 bytes (8 of password, none = zeros, + 2 zeros) + the program tokens, each line closed by 0x0D, then 1-4
 //   zero bytes so that the content length is a multiple of 4.
 // Tokens: ASCII for letters, digits and most symbols; one byte for → (0E) ◢ (0C) ≤ (10) (–) (87) + (89) − (99) × (A9) ÷ (B9)
-// Abs (97) √ (86) Cls (D1) ViewWindow (EB); two bytes for If / Then / Else / IfEnd / For / To / Next / Stop / While / WhileEnd / Text / Horizontal / Vertical / F-Line / PlotOn / Circle / ClrText / Locate (F7xx), Intg (DE), List (7F51) and Getkey (7F8F). Codes from Cahute's
+// Abs (97) √ (86) Cls (D1) ViewWindow (EB); two bytes for If / Then / Else / IfEnd / For / To / Next / Stop / While / WhileEnd / Text / Horizontal / Vertical / F-Line / PlotOn / Circle / ClrText / Locate (F7xx), Intg (DE), List (7F51), Dim (7F46) and Getkey (7F8F). Codes from Cahute's
 // chars.toml, the same table as the fx-9860G's own. Presentation of the program only; the calculator is the judge.
 
 const KEYWORDS: [string, number[]][] = [
@@ -22,6 +22,7 @@ const KEYWORDS: [string, number[]][] = [
   ["Next", [0xf7, 0x07]],
   ["Stop", [0xf7, 0x0e]],
   ["Abs ", [0x97]],
+  ["Dim ", [0x7f, 0x46]],
   ["List ", [0x7f, 0x51]],
   ["WhileEnd", [0xf7, 0x09]],
   ["While ", [0xf7, 0x08]],

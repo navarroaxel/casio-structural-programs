@@ -535,7 +535,9 @@ describe("Casio program SECCION", () => {
     expect(SECCION_LINES.join("\n")).toContain("If T=2:Then X→Z:Y→X:Z→Y:D→Z:E→D:Z→E:IfEnd");
     const lists = SECCION_LINES.filter((l) => l.includes("→List"));
     expect(lists.slice(0, 7).map((l) => l.replace(/^\{.*\}/, ""))).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `→List ${n}`)); // the 7 table lists
-    expect(lists.some((l) => l.endsWith("}→List 10:60→Dim List 10") && l.includes("K,U,S"))).toBe(true); // the data every view reads again
+    const i = SECCION_LINES.indexOf("60→Dim List 10");
+    expect(i).toBeGreaterThan(-1); // Dim before the data: it may zero the list
+    expect(SECCION_LINES.slice(i + 1, i + 3).join(":")).toContain("K→List 10[11]"); // the data every view reads again
   });
 });
 
