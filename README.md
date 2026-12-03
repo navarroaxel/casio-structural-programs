@@ -23,6 +23,22 @@ Every choice is an **arrow-key menu** (`▲ ▼` move a `>`, `EXE` chooses). Eac
 
 Typical exam chain: `VIGACAB` (cable force) → `RETIC` (truss bar forces with that load) → `TRACCION` / `PANDEO` (size each bar); and `REACC` → `SECCION` for a 3D column.
 
+## On the calculator
+
+Photos taken on a real **fx-9860GIII** (cropped to the screen).
+
+| SECCION: face, axes, E.N., critical corner | SECCION: σ(Mx) beside the section |
+| :---: | :---: |
+| ![SECCION face drawing with its axes, the neutral axis and σ at the four corners](docs/img/seccion-cara.jpg) | ![SECCION σ(Mx) diagram: compression hatched, tension outlined](docs/img/seccion-sigma-mx.jpg) |
+
+| SECCION: the resultant cut | PERFILES: a profile's properties |
+| :---: | :---: |
+| ![SECCION resultant diagram: neutral axis, the two parallels and the ordinates](docs/img/seccion-resultante.jpg) | ![PERFILES showing the IPB 200 row: A, weight, Sx, Sy, Ix, Iy](docs/img/perfiles.jpg) |
+
+| RETIC: the structure drawn while loading it | RETIC: bar forces, tension / compression |
+| :---: | :---: |
+| ![RETIC structure on the graph screen with numbered nodes and a pinned support](docs/img/retic-estructura.jpg) | ![RETIC table of bar forces with T / C and a mark on the bars that need checking](docs/img/retic-barras.jpg) |
+
 ## Getting the programs onto the calculator
 
 1. Build (or use the committed files): `npm install && npm run build` writes
