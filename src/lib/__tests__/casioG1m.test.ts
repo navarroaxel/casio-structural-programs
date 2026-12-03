@@ -73,6 +73,8 @@ describe("Casio .g1m builder", () => {
     expect(hex("Next")).toBe("f7 07");
     expect(hex("Stop")).toBe("f7 0e");
     expect(hex("List 1[I]÷20→D")).toBe("7f 51 31 5b 49 5d b9 32 30 0e 44");
+    expect(hex("60→Dim List 10")).toBe("36 30 0e 7f 46 7f 51 31 30"); // Dim is the token 7F46, not the letters D-i-m (syntax error)
+    expect(hex('Locate 1,2,"σMAX"')).toBe("f7 10 31 2c 32 2c 22 e6 51 4d 41 58 22"); // σ is E651
     expect(hex("Abs (M–W)")).toBe("97 28 4d 99 57 29");
     expect(hex("–F◢")).toBe("87 46 0c"); // (–) at the start of a line
     expect(hex("√(M×M)→L")).toBe("86 28 4d a9 4d 29 0e 4c");
