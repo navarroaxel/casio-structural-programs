@@ -406,7 +406,7 @@ const SIGMA_LOAD = [
   "{–R,R,R,G,G,R,R,–R,–R,–G,–G,–R}→List 8",
   "{–V,–V,O–V,O–V,V–O,V–O,V,V,V–O,V–O,O–V,O–V}→List 9",
 ];
-const SIGMA_MX = [
+const sigmaVertical = (label: string[]) => [
   // Mx: the section on the left, the diagram on the right (compression to the left of its baseline, tension to the right)
   "0.9×E→L",
   "1.1×D+L→X",
@@ -427,12 +427,12 @@ const SIGMA_MX = [
   "IfEnd",
   "Next",
   "IfEnd",
-  'Text 1,1,"S(MX)"',
+  ...label,
   "Text 1,70,B×E",
   "Text 57,70,–B×E",
   ...SCREEN_PAUSE,
 ];
-const SIGMA_MY = [
+const sigmaHorizontal = (label: string[]) => [
   // σ(My): σ = a·x, the diagram below the section (compression above its baseline, tension below)
   "Cls",
   "0.6×E→L",
@@ -455,15 +455,35 @@ const SIGMA_MY = [
   "IfEnd",
   "Next",
   "IfEnd",
-  'Text 1,1,"S(MY)"',
+  ...label,
   "Text 57,1,–C×D",
   "Text 57,70,C×D",
   ...SCREEN_PAUSE,
 ];
+// EXCENTR: σ(Mx) is the vertical diagram and σ(My) the horizontal one, always
+const SIGMA_MX = sigmaVertical(['Text 1,1,"S(MX)"']);
+const SIGMA_MY = sigmaHorizontal(['Text 1,1,"S(MY)"']);
 export const SIGMA_DIAGRAMS = [...SIGMA_LOAD, ...SIGMA_MX, ...SIGMA_MY];
-// each diagram on its own (SECCION's menu shows them one at a time, any number of times): the data come from List 10 again
-const SIGMA_MX_VIEW = [...SIGMA_LOAD, ...SIGMA_MX];
-const SIGMA_MY_VIEW = [...SIGMA_LOAD, ...SIGMA_MY];
+// SECCION: the diagram whose axis is VERTICAL on the screen goes with the section, the other one below it; which effect that is
+// depends on the face (face 1: y vertical, so σ(Mx) is the vertical one; face 2: x vertical, so σ(My) is). The label is the menu item
+// chosen (3 = Mx, 4 = My), List 10[19]; the flag List 10[15] says which block to run (the blocks clobber every letter).
+const SIGMA_LABEL_BY_ITEM = [
+  'If List 10[19]=3:Then Text 1,1,"S(MX)":IfEnd',
+  'If List 10[19]=4:Then Text 1,1,"S(MY)":IfEnd',
+];
+const SIGMA_BY_FACE_VIEW = [
+  "0→List 10[15]",
+  "If List 10[19]=3:Then If List 10[14]=1:Then 1→List 10[15]:IfEnd:IfEnd",
+  "If List 10[19]=4:Then If List 10[14]=2:Then 1→List 10[15]:IfEnd:IfEnd",
+  "If List 10[15]=1:Then",
+  ...SIGMA_LOAD,
+  ...sigmaVertical(SIGMA_LABEL_BY_ITEM),
+  "IfEnd",
+  "If List 10[15]=0:Then",
+  ...SIGMA_LOAD,
+  ...sigmaHorizontal(SIGMA_LABEL_BY_ITEM),
+  "IfEnd",
+];
 // The face drawn in XY from List 10: outline, axes, neutral axis, a dot and a square on the critical corner and σ at the four
 // corners, written at the corners of the screen (top-left is −x +y). σ = c + b·y + a·x with A = c, B = b, C = a, D = hx, E = hy.
 const FACE_VIEW = [
@@ -474,6 +494,9 @@ const FACE_VIEW = [
   "ViewWindow –W,W,1,–V,V,1",
   ...OUTLINE_LINES,
   "Horizontal 0:Vertical 0",
+  // the axes are named at their POSITIVE end: face 1 has x to the left and y up, face 2 has y to the right and x up
+  'If List 10[14]=1:Then Text 28,1,"X":Text 1,61,"Y":IfEnd',
+  'If List 10[14]=2:Then Text 28,121,"Y":Text 1,61,"X":IfEnd',
   "If Abs (B)>0:Then F-Line –W,–(A–C×W)÷B,W,–(A+C×W)÷B:IfEnd",
   "If B=0:Then",
   "If Abs (C)>0:Then Vertical –A÷C:IfEnd",
@@ -610,16 +633,19 @@ const RESULTANT_VIEW = [
 // What was found, as numbers: the profile, σ max against σ adm, the face and the "roots" of the neutral axis (where it crosses the
 // axes). List 10[11] is the profile's place in the table, [12] σ max and [13] σ adm.
 const DATA_VIEW = [
-  "List 10[1]→A:List 10[2]→B:List 10[3]→C:List 10[6]→F:List 10[11]→K:List 10[12]→U:List 10[13]→S",
+  "List 10[1]→A:List 10[2]→B:List 10[3]→C:List 10[14]→F:List 10[11]→K:List 10[12]→U:List 10[13]→S",
+  // List 10 holds the plane in SCREEN axes (σ = A + C·horizontal + B·vertical); the roots are given on the section's own x and y
+  "If F=1:Then –C→D:B→E:IfEnd",
+  "If F=2:Then B→D:C→E:IfEnd",
   "ClrText",
   'Locate 1,1,"IPB":Locate 5,1,List 1[K]:Locate 11,1,"CARA":Locate 16,1,F',
   'Locate 1,2,"SIGMAMAX":Locate 10,2,U',
   'Locate 1,3,"ADM":Locate 5,3,S:Locate 10,3,"RAZON":Locate 16,3,U÷S',
   'Locate 1,4,"RAICES DEL E.N. (CM)"',
-  'If Abs (C)>0:Then Locate 1,5,"X (Y=0)":Locate 9,5,–A÷C:IfEnd',
-  'If C=0:Then Locate 1,5,"NO CORTA EL EJE X":IfEnd',
-  'If Abs (B)>0:Then Locate 1,6,"Y (X=0)":Locate 9,6,–A÷B:IfEnd',
-  'If B=0:Then Locate 1,6,"NO CORTA EL EJE Y":IfEnd',
+  'If Abs (D)>0:Then Locate 1,5,"X (Y=0)":Locate 9,5,–A÷D:IfEnd',
+  'If D=0:Then Locate 1,5,"NO CORTA EL EJE X":IfEnd',
+  'If Abs (E)>0:Then Locate 1,6,"Y (X=0)":Locate 9,6,–A÷E:IfEnd',
+  'If E=0:Then Locate 1,6,"NO CORTA EL EJE Y":IfEnd',
   ...SCREEN_PAUSE,
 ];
 
@@ -717,11 +743,17 @@ export const SECCION_LINES = [
   "If Z=0:Then Stop:IfEnd",
   "IfEnd",
   "If K>0:Then",
-  // the data the views need: σ = c + b·y + a·x with the half sides of the face (D = hy, E = hx here) and the outline
+  // the data the views need, in SCREEN axes as the professor draws the cut: the I always upright (flange horizontal), face 1 with
+  // x to the LEFT and y up (σ = c + b·y − a·x), face 2 with y to the right and x up (σ = c + a·y + b·x). Here G = Mx/Ix·100 (the
+  // coefficient of y), B = My/Iy·100 (of x), D = hy and E = hx are the half sides in the face's own axes. List 10 gets
+  // {c, vertical coefficient, horizontal coefficient, horizontal half side, vertical half side, 1 (the outline is drawn upright),
+  // flange/2, h/2, tf, tw/2, profile, σmax, σadm, the face}.
   "Q×100÷Y→B:P×100÷X→G",
   "List 2[K]÷20→A:List 1[K]÷20→C",
   "List 6[K]÷10→F:List 7[K]÷20→H",
-  `{M,G,B,E,D,T,A,C,F,H,K,U,S,${Array(47).fill("0").join(",")}}→List 10`,
+  "If T=1:Then G→V:–B→W:E→Z:D→L:IfEnd",
+  "If T=2:Then B→V:G→W:D→Z:E→L:IfEnd",
+  `{M,V,W,Z,L,1,A,C,F,H,K,U,S,T,${Array(46).fill("0").join(",")}}→List 10`,
   "While List 10[20]=0",
   "List 10[11]→K",
   ...menuLines({
@@ -750,11 +782,10 @@ export const SECCION_LINES = [
   "If List 10[19]=2:Then",
   ...FACE_VIEW,
   "IfEnd",
-  "If List 10[19]=3:Then",
-  ...SIGMA_MX_VIEW,
+  "If List 10[19]>2:Then",
+  "If List 10[19]<5:Then",
+  ...SIGMA_BY_FACE_VIEW,
   "IfEnd",
-  "If List 10[19]=4:Then",
-  ...SIGMA_MY_VIEW,
   "IfEnd",
   "If List 10[19]=5:Then",
   ...RESULTANT_VIEW,

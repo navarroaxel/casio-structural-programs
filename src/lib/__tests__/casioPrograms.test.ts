@@ -2,7 +2,8 @@ import { solveModel3D } from "../solve3d";
 import { PRESETS_3D } from "../presets3d";
 import { PRESETS } from "../presets";
 import { eccentricLoad } from "../eccentric";
-import { criticalCorner, guideCorners, guideOutline, guideSection, plane, resultantGuide, sigmaAt } from "../sectionGuide";
+import { criticalCorner, guideCorners, guideOutline, guideSection, plane, resultantGuide, sigmaAt, viewPlane, viewSection } from "../sectionGuide";
+import { fromView, viewOfFace } from "../sectionCut";
 import { solveModel } from "../solve";
 import { runChecks, type CableCheck, type SizeCheck, type VerifyCheck } from "../checks";
 import { newGfx, newMem, runBasic, type Mem } from "./casioBasic";
@@ -75,6 +76,14 @@ function seccionRun(N: number, Mx: number, My: number, S: number, views: number[
     noY: locAt(sc, 1, 6) === "NO CORTA EL EJE Y",
   };
   return { gfx, sc, data };
+}
+
+// The cut as the program draws it: the I upright, face 1 with x to the LEFT and y up, face 2 with y to the right and x up (the
+// course's rule, viewOfFace). `sec` and `k` are the section and the plane in SCREEN axes (r right, u up), the outline upright.
+function cutFrame(name: string, face: number, N: number, Mx: number, My: number) {
+  const view = viewOfFace(face === 2);
+  const base = guideSection(name, face === 2);
+  return { view, base, kBase: plane(N, Mx, My, base), sec: { ...viewSection(base, view), rotated: false }, k: viewPlane(plane(N, Mx, My, base), view) };
 }
 
 const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-6 * Math.max(1, Math.abs(b)));
@@ -351,7 +360,8 @@ describe("Casio program REACC", () => {
     // base of preset #2: face 2, IPB 120. The 12 edges are the closed outline of guideOutline (the guide's figure)
     const { pg, name, face } = run(-600, -300, 900);
     expect([name, face]).toEqual(["IPB 120", 2]);
-    const s = guideSection(name, true);
+    const fr = cutFrame(name, 2, -600, -300, 900);
+    const s = fr.sec;
     const outline = guideOutline(s);
     expect(pg.segments.slice(0, 12)).toHaveLength(12);
     // the same 12 edges (the program walks the vertices in its own order, so compare them as undirected edges)
@@ -369,8 +379,13 @@ describe("Casio program REACC", () => {
     expect([pg.horizontals, pg.verticals]).toEqual([[0], [0]]); // the two axes
     // the neutral axis (the 13th segment): both ends have σ = 0
     expect(pg.segments).toHaveLength(12 + 1 + 4); // the outline, the neutral axis and the square around the critical corner
-    const k = plane(-600, -300, 900, s);
+    const k = fr.k;
     const [ex1, ey1, ex2, ey2] = pg.segments[12];
+    // ... and σ is zero there in the section's own axes too: screen (r, u) is x = u, y = r on face 2
+    for (const [r, u] of [[ex1, ey1], [ex2, ey2]]) {
+      const [x, y] = fromView(fr.view, r, u);
+      expect(Math.abs(sigmaAt(fr.kBase, x, y))).toBeLessThan(1e-6);
+    }
     expect(Math.abs(sigmaAt(k, ex1, ey1))).toBeLessThan(1e-6);
     expect(Math.abs(sigmaAt(k, ex2, ey2))).toBeLessThan(1e-6);
     // the critical corner and its signed σ
@@ -378,9 +393,12 @@ describe("Casio program REACC", () => {
     expect(pg.plots).toEqual([[expect.closeTo(cc.x, 9), expect.closeTo(cc.y, 9)]]);
     // σ at the four corners, written at the corners of the screen as in the app's figure (top-left is −x +y)
     const corner = (sx: number, sy: number) => sigmaAt(k, sx * s.hx, sy * s.hy);
-    expect(pg.texts.map((t) => [t[0], t[1]])).toEqual([[1, 1], [1, 70], [57, 1], [57, 70]]);
-    [corner(-1, 1), corner(1, 1), corner(-1, -1), corner(1, -1)].forEach((v, i) => expect(pg.texts[i][2] as number).toBeCloseTo(v, 6));
-    expect(Math.max(...pg.texts.map((t) => Math.abs(t[2] as number)))).toBeCloseTo(Math.abs(cc.sigma), 6); // the critical one is the largest
+    // the axes are named at their positive end first (face 2: y at the right, x at the top), then the four corners
+    expect(pg.texts.slice(0, 2)).toEqual([[28, 121, "Y"], [1, 61, "X"]]);
+    const corners = pg.texts.slice(2);
+    expect(corners.map((t) => [t[0], t[1]])).toEqual([[1, 1], [1, 70], [57, 1], [57, 70]]);
+    [corner(-1, 1), corner(1, 1), corner(-1, -1), corner(1, -1)].forEach((v, i) => expect(corners[i][2] as number).toBeCloseTo(v, 6));
+    expect(Math.max(...corners.map((t) => Math.abs(t[2] as number)))).toBeCloseTo(Math.abs(cc.sigma), 6); // the critical one is the largest
     // the critical corner is marked: a dot and a square of half side V/10 around it (V = half the height of the window)
     const sq = pg.segments.slice(-4);
     const half = (pg.window![4] - pg.window![3]) / 2 / 10;
@@ -399,13 +417,42 @@ describe("Casio program REACC", () => {
     );
     // a moment of 0: the neutral axis is parallel to an axis (Mx = 0: vertical line) or there is none (only N)
     const mx0 = run(-600, 0, 900);
-    expect(mx0.pg.segments).toHaveLength(12 + 4); // no sloped line: Mx = 0 makes the neutral axis the vertical x = −N·Iy/(A·My)
-    const sMx0 = guideSection(mx0.name, mx0.face === 2);
-    expect(mx0.pg.verticals).toEqual([0, expect.closeTo(neutralAxisOf(mx0.name, mx0.face, -600, 0, 900).x0!, 9)]);
-    expect(sMx0.A).toBeGreaterThan(0);
+    // Mx = 0 makes the neutral axis the line x = −N·Iy/(A·My); face 2 has x UP, so on the screen it is a horizontal line at that height
+    expect(mx0.face).toBe(2);
+    expect(mx0.pg.segments).toHaveLength(12 + 1 + 4);
+    const en = mx0.pg.segments[12];
+    expect(en[1]).toBeCloseTo(neutralAxisOf(mx0.name, mx0.face, -600, 0, 900).x0!, 9);
+    expect(en[3]).toBeCloseTo(en[1], 9);
+    expect(mx0.pg.verticals).toEqual([0]);
+    // face 1 (x LEFT, y up): My = 0 makes it y = −N·Ix/(A·Mx), a horizontal line, and Mx = 0 with face 1 a vertical one at screen −x0
+    const my0 = run(-600, 900, 0);
+    expect(my0.face).toBe(1);
+    expect(my0.pg.segments).toHaveLength(12 + 1 + 4);
+    expect(my0.pg.segments[12][1]).toBeCloseTo(neutralAxisOf(my0.name, my0.face, -600, 900, 0).y0!, 9);
+    expect(my0.pg.texts.slice(0, 2)).toEqual([[28, 1, "X"], [1, 61, "Y"]]); // face 1: x at the LEFT, y at the top
     const onlyN = run(-600, 0, 0);
     expect(onlyN.pg.segments).toHaveLength(12 + 4); // only N: σ is uniform, no neutral axis (the square is there)
     expect(onlyN.pg.verticals).toEqual([0]); // just the axis
+  });
+
+  test("running SECCION draws the cut in the course's axes: the neutral axis and the corner are right in the section's own x, y on both faces", () => {
+    for (const [N, Mx, My, face] of [[-600, 900, -300, 1], [-600, -300, 900, 2], [400, 700, 650, 1], [-1000, 250, 800, 2]] as const) {
+      const { gfx, data } = seccionRun(N, Mx, My, 0, [1, 2]);
+      expect(data!.face).toBe(face);
+      const fr = cutFrame(`IPB ${data!.h}`, face, N, Mx, My);
+      const pg = gfx.pages[1];
+      // both ends of the neutral axis (the 13th segment) have σ = 0 once mapped back to x, y
+      const [r1, u1, r2, u2] = pg.segments[12];
+      for (const [r, u] of [[r1, u1], [r2, u2]]) {
+        const [x, y] = fromView(fr.view, r, u);
+        expect(Math.abs(sigmaAt(fr.kBase, x, y))).toBeLessThan(1e-6);
+      }
+      // the marked corner is the most stressed one of the section, in x, y
+      const [pr, pu] = pg.plots[0];
+      const [cx, cy] = fromView(fr.view, pr, pu);
+      const cc = criticalCorner(guideCorners(fr.kBase, fr.base));
+      expect([cx, cy]).toEqual([expect.closeTo(cc.x, 9), expect.closeTo(cc.y, 9)]);
+    }
   });
 
   test("running SECCION: σ_adm typed as 0 means the default, 1400", () => {
@@ -1358,54 +1405,70 @@ describe("the diagrams of the normal stresses σ(Mx) and σ(My) (SECCION and EXC
   const perfil = (N: number, Mx: number, My: number) => {
     const { gfx, data } = seccionRun(N, Mx, My, 0, [1, 2, 3, 4]); // DATOS (for the profile), the face, σ(Mx) and σ(My)
     const name = `IPB ${data!.h}`;
-    const sec = guideSection(name, data!.face === 2);
-    return { gfx, sec, k: plane(N, Mx, My, sec) };
+    const fr = cutFrame(name, data!.face, N, Mx, My);
+    return { gfx, sec: fr.sec, k: fr.k, face: data!.face as number };
   };
 
-  test("SECCION, the base of preset #2 (IPB 120 turned): σ(Mx) and σ(My) are bow ties, compression hatched", () => {
-    const { gfx, sec, k } = perfil(-600, -300, 900);
-    expect(gfx.pages).toHaveLength(4); // σ(N) is uniform and has no diagram
-    const [, , pMx, pMy] = gfx.pages;
-    [pMx, pMy].forEach((pg) => inside(pg));
+  // the diagram whose axis is VERTICAL on the screen goes beside the section, the other one below it. Face 1 has y vertical (σ(Mx) beside),
+  // face 2 has x vertical (σ(My) beside).
+  const checkVertical = (pg: { segments: number[][]; texts: unknown[][] }, sec: { hx: number; hy: number }, c: number, label: string) => {
     const L = 0.9 * sec.hy;
     const X = 1.1 * sec.hx + L;
-    // σ(Mx) = b·y: ends ±b·hy, zero on the baseline's middle, the slope joins the two tips
-    const K = L / Math.abs(k.b * sec.hy);
-    const tip = k.b * sec.hy * K;
-    expect(pMx.segments[12]).toEqual([X, sec.hy, X, -sec.hy]);
-    near(pMx.segments[13], [X, sec.hy, X + tip, sec.hy]);
-    near(pMx.segments[14], [X, -sec.hy, X - tip, -sec.hy]);
-    near(pMx.segments[15], [X + tip, sec.hy, X - tip, -sec.hy]);
-    expect((pMx.segments[15][0] + pMx.segments[15][2]) / 2).toBeCloseTo(X, 9); // the bow tie's waist is on the baseline
+    const K = L / Math.abs(c * sec.hy);
+    const tip = c * sec.hy * K;
+    expect(pg.segments[12]).toEqual([X, sec.hy, X, -sec.hy]);
+    near(pg.segments[13], [X, sec.hy, X + tip, sec.hy]);
+    near(pg.segments[14], [X, -sec.hy, X - tip, -sec.hy]);
+    near(pg.segments[15], [X + tip, sec.hy, X - tip, -sec.hy]);
+    expect((pg.segments[15][0] + pg.segments[15][2]) / 2).toBeCloseTo(X, 9); // the bow tie's waist is on the baseline
     expect(Math.abs(tip)).toBeCloseTo(L, 9);
-    // the hatch is the compressed half only: σ < 0 at those y, drawn from the baseline to the sloped side
-    const hatch = pMx.segments.slice(16);
+    const hatch = pg.segments.slice(16); // the compressed half only
     expect(hatch).toHaveLength(8);
     hatch.forEach(([x1, y1, x2, y2]) => {
       expect(y1).toBe(y2);
-      expect(k.b * y1).toBeLessThan(0);
+      expect(c * y1).toBeLessThan(0);
       expect(x1).toBe(X);
-      expect(x2).toBeCloseTo(X + K * k.b * y1, 9);
+      expect(x2).toBeCloseTo(X + K * c * y1, 9);
     });
-    expect(pMx.texts.map((t) => t[2])).toEqual(["S(MX)", expect.closeTo(k.b * sec.hy, 6), expect.closeTo(-k.b * sec.hy, 6)]);
-    // σ(My) = a·x: the diagram below the section
+    expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(c * sec.hy, 6), expect.closeTo(-c * sec.hy, 6)]);
+  };
+  const checkHorizontal = (pg: { segments: number[][]; texts: unknown[][] }, sec: { hx: number; hy: number }, c: number, label: string) => {
     const L2 = 0.6 * sec.hy;
     const yb = -1.1 * sec.hy - L2;
-    const K2 = L2 / Math.abs(k.a * sec.hx);
-    const tip2 = k.a * sec.hx * K2;
-    near(pMy.segments[12], [-sec.hx, yb, sec.hx, yb]);
-    near(pMy.segments[13], [-sec.hx, yb, -sec.hx, yb + tip2]);
-    near(pMy.segments[14], [sec.hx, yb, sec.hx, yb - tip2]);
-    near(pMy.segments[15], [-sec.hx, yb + tip2, sec.hx, yb - tip2]);
-    const hatch2 = pMy.segments.slice(16);
+    const K2 = L2 / Math.abs(c * sec.hx);
+    const tip2 = c * sec.hx * K2;
+    near(pg.segments[12], [-sec.hx, yb, sec.hx, yb]);
+    near(pg.segments[13], [-sec.hx, yb, -sec.hx, yb + tip2]);
+    near(pg.segments[14], [sec.hx, yb, sec.hx, yb - tip2]);
+    near(pg.segments[15], [-sec.hx, yb + tip2, sec.hx, yb - tip2]);
+    const hatch2 = pg.segments.slice(16);
     expect(hatch2).toHaveLength(8);
     hatch2.forEach(([x1, y1, x2, y2]) => {
       expect(x1).toBe(x2);
-      expect(k.a * x1).toBeLessThan(0);
+      expect(c * x1).toBeLessThan(0);
       expect(y1).toBe(yb);
-      expect(y2).toBeCloseTo(yb - K2 * k.a * x1, 9);
+      expect(y2).toBeCloseTo(yb - K2 * c * x1, 9);
     });
-    expect(pMy.texts.map((t) => t[2])).toEqual(["S(MY)", expect.closeTo(-k.a * sec.hx, 6), expect.closeTo(k.a * sec.hx, 6)]);
+    expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(-c * sec.hx, 6), expect.closeTo(c * sec.hx, 6)]);
+  };
+
+  test("SECCION, the base of preset #2 (face 2, IPB 120 turned: x up, y right): σ(Mx) is the one BELOW (its axis y is horizontal), σ(My) is beside the section", () => {
+    const { gfx, sec, k, face } = perfil(-600, -300, 900);
+    expect(face).toBe(2);
+    expect(gfx.pages).toHaveLength(4); // σ(N) is uniform and has no diagram
+    const [, , pMx, pMy] = gfx.pages;
+    [pMx, pMy].forEach((pg) => inside(pg));
+    checkHorizontal(pMx, sec, k.a, "S(MX)"); // Mx acts on y: the horizontal coefficient of the screen plane
+    checkVertical(pMy, sec, k.b, "S(MY)"); // My acts on x: the vertical one
+  });
+
+  test("SECCION, face 1 (x left, y up): σ(Mx) is the one beside the section, σ(My) below it", () => {
+    const { gfx, sec, k, face } = perfil(-600, 900, -300);
+    expect(face).toBe(1);
+    const [, , pMx, pMy] = gfx.pages;
+    [pMx, pMy].forEach((pg) => inside(pg));
+    checkVertical(pMx, sec, k.b, "S(MX)");
+    checkHorizontal(pMy, sec, k.a, "S(MY)"); // x points left on the screen, so its coefficient is the negated a of x, y
   });
 
   test("a diagram of an effect that is zero is not drawn (only the section and its label); σ(N) never has a screen", () => {
@@ -1450,8 +1513,7 @@ describe("SECCION: the resultant (oblique) cut — E.N., parallels through the e
   type Seg = number[];
   const resultantPage = (N: number, Mx: number, My: number) => {
     const { gfx, data } = seccionRun(N, Mx, My, 0, [1, 5]); // DATOS (for the profile) and CORTE RESULTANTE
-    const sec = guideSection(`IPB ${data!.h}`, data!.face === 2);
-    const k = plane(N, Mx, My, sec);
+    const { sec, k } = cutFrame(`IPB ${data!.h}`, data!.face, N, Mx, My);
     const R = Math.hypot(sec.hx, sec.hy);
     const r = resultantGuide(k, sec, 1.3 * R)!;
     return { pg: gfx.pages[1], sec, k, R, r };

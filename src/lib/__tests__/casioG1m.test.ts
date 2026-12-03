@@ -112,7 +112,7 @@ describe("Casio .g1m builder", () => {
       expect(code).toEqual(programBytes(lines));
       // the Then token is displayed with a trailing space
       expect(decode(code).split("\r").slice(0, -1).map((l) => l.trimEnd())).toEqual(lines);
-      expect(f.length).toBeLessThan(name === "RETIC" ? 30000 : 8000); // fits the calculator's memory (tens of KB) with room to spare; RETIC is the big one (it draws the structure)
+      expect(f.length).toBeLessThan(name === "RETIC" ? 30000 : 9000); // fits the calculator's memory (tens of KB) with room to spare; RETIC is the big one (it draws the structure)
     }
   });
 
