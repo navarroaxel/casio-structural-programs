@@ -196,6 +196,13 @@ export function runBasic(lines: string[], inputs: number[], gfx: Gfx = newGfx(),
       out.push(s.slice(1, -1));
       pc++;
     } else {
+      const dim = /^(\d+)→Dim List (\d+)$/.exec(s); // n→Dim List m: resizes, the new elements are 0
+      if (dim) {
+        const l = (L[+dim[2]] ??= [0]);
+        while (l.length <= +dim[1]) l.push(0);
+        pc++;
+        continue;
+      }
       const el = /^(.*)→List (\d+)\[(.+)\]$/.exec(s); // value→List n[index]
       if (el) {
         (L[+el[2]] ??= [0])[expr(el[3])] = expr(el[1]);

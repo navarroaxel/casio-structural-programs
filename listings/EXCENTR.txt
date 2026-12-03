@@ -202,6 +202,7 @@ N+1→Z:If Z=13:Then 1→Z:IfEnd
 If F=1:Then F-Line List 8[N],List 9[N],List 8[Z],List 9[Z]:IfEnd
 If F=2:Then F-Line List 9[N],List 8[N],List 9[Z],List 8[Z]:IfEnd
 Next
+Text 1,1,"S(MX)"
 If Abs (B)>0:Then
 L÷Abs (B×E)→K
 F-Line X,E,X,–E
@@ -214,7 +215,6 @@ F-Line X,E×J÷8,X+K×B×E×J÷8,E×J÷8
 IfEnd
 Next
 IfEnd
-Text 1,1,"S(MX)"
 Text 1,70,B×E
 Text 57,70,–B×E
 While Getkey>0:WhileEnd
@@ -232,6 +232,7 @@ N+1→Z:If Z=13:Then 1→Z:IfEnd
 If F=1:Then F-Line List 8[N],List 9[N],List 8[Z],List 9[Z]:IfEnd
 If F=2:Then F-Line List 9[N],List 8[N],List 9[Z],List 8[Z]:IfEnd
 Next
+Text 1,1,"S(MY)"
 If Abs (C)>0:Then
 L÷Abs (C×D)→K
 F-Line –D,I,D,I
@@ -244,7 +245,6 @@ F-Line D×J÷8,I,D×J÷8,I–K×C×D×J÷8
 IfEnd
 Next
 IfEnd
-Text 1,1,"S(MY)"
 Text 57,1,–C×D
 Text 57,70,C×D
 While Getkey>0:WhileEnd
