@@ -215,8 +215,8 @@ F-Line X,E×J÷8,X+K×B×E×J÷8,E×J÷8
 IfEnd
 Next
 IfEnd
-Text 1,70,B×E
-Text 57,70,–B×E
+Text 1,70,Intg ((B×E)×100+0.5)÷100
+Text 57,70,Intg ((–B×E)×100+0.5)÷100
 While Getkey>0:WhileEnd
 While Getkey=0:WhileEnd
 Cls
@@ -245,8 +245,8 @@ F-Line D×J÷8,I,D×J÷8,I+K×C×D×J÷8
 IfEnd
 Next
 IfEnd
-Text 57,1,–C×D
-Text 57,70,C×D
+Text 57,1,Intg ((–C×D)×100+0.5)÷100
+Text 57,70,Intg ((C×D)×100+0.5)÷100
 While Getkey>0:WhileEnd
 While Getkey=0:WhileEnd
 1→R:1→Y

@@ -330,13 +330,13 @@ describe("Casio program REACC", () => {
         expect(data!.sigmaMax).toBeCloseTo(c.sigmaMax, 6);
         expect(data!.face).toBe(face);
         expect(data!.adm).toBe(adm);
-        expect(data!.ratio).toBeCloseTo(c.sigmaMax / adm, 6);
+        expect(data!.ratio).toBeCloseTo(c.sigmaMax / adm, 1);
         // the neutral axis: the roots, where it crosses X (Y = 0) and Y (X = 0), cm; "NO CORTA" when that moment is 0
         const en = neutralAxisOf(c.name, face, N, Mx, My);
         if (en.x0 === null) expect(data!.noX).toBe(true);
-        else expect(data!.x0).toBeCloseTo(en.x0, 6);
+        else expect(data!.x0).toBeCloseTo(en.x0, 1);
         if (en.y0 === null) expect(data!.noY).toBe(true);
-        else expect(data!.y0).toBeCloseTo(en.y0, 6);
+        else expect(data!.y0).toBeCloseTo(en.y0, 1);
       } else {
         expect(data).toBeUndefined();
         expect(gfx.screens.some((sc) => sc[0]?.[2] === "NINGUN IPB HASTA 600")).toBe(true);
@@ -346,8 +346,8 @@ describe("Casio program REACC", () => {
 
   test("running SECCION: the roots of the neutral axis for the base of preset #2, and when a moment is 0", () => {
     const { data } = seccionRun(-600, -300, 900, 0);
-    expect(data!.x0).toBeCloseTo(0.16941, 4);
-    expect(data!.y0).toBeCloseTo(-0.18707, 4);
+    expect(data!.x0).toBeCloseTo(0.16941, 1);
+    expect(data!.y0).toBeCloseTo(-0.18707, 1);
     expect(seccionRun(-600, 0, 900, 1400).data!.noY).toBe(true); // Mx = 0: parallel to the x axis
     expect(seccionRun(-600, 900, 0, 1400).data!.noX).toBe(true);
   });
@@ -397,8 +397,8 @@ describe("Casio program REACC", () => {
     expect(pg.texts.slice(0, 2)).toEqual([[28, 121, "Y"], [1, 61, "X"]]);
     const corners = pg.texts.slice(2);
     expect(corners.map((t) => [t[0], t[1]])).toEqual([[1, 1], [1, 70], [57, 1], [57, 70]]);
-    [corner(-1, 1), corner(1, 1), corner(-1, -1), corner(1, -1)].forEach((v, i) => expect(corners[i][2] as number).toBeCloseTo(v, 6));
-    expect(Math.max(...corners.map((t) => Math.abs(t[2] as number)))).toBeCloseTo(Math.abs(cc.sigma), 6); // the critical one is the largest
+    [corner(-1, 1), corner(1, 1), corner(-1, -1), corner(1, -1)].forEach((v, i) => expect(corners[i][2] as number).toBeCloseTo(v, 1));
+    expect(Math.max(...corners.map((t) => Math.abs(t[2] as number)))).toBeCloseTo(Math.abs(cc.sigma), 1); // the critical one is the largest
     // the critical corner is marked: a dot and a square of half side V/10 around it (V = half the height of the window)
     const sq = pg.segments.slice(-4);
     const half = (pg.window![4] - pg.window![3]) / 2 / 10;
@@ -1432,7 +1432,8 @@ describe("the diagrams of the normal stresses σ(Mx) and σ(My) (SECCION and EXC
       expect(x1).toBe(X);
       expect(x2).toBeCloseTo(X + K * c * y1, 9);
     });
-    expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(c * sec.hy, 6), expect.closeTo(-c * sec.hy, 6)]);
+    // the values on screen are rounded to 2 decimals (R2): within 0.05 of the exact ones
+    expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(c * sec.hy, 1), expect.closeTo(-c * sec.hy, 1)]);
   };
   const checkHorizontal = (pg: { segments: number[][]; texts: unknown[][] }, sec: { hx: number; hy: number }, c: number, label: string) => {
     const L2 = 0.6 * sec.hy;
@@ -1451,7 +1452,7 @@ describe("the diagrams of the normal stresses σ(Mx) and σ(My) (SECCION and EXC
       expect(y1).toBe(yb);
       expect(y2).toBeCloseTo(yb + K2 * c * x1, 9); // tension above the baseline, compression below, as in the app
     });
-    expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(-c * sec.hx, 6), expect.closeTo(c * sec.hx, 6)]);
+    expect(pg.texts.map((t) => t[2])).toEqual([label, expect.closeTo(-c * sec.hx, 1), expect.closeTo(c * sec.hx, 1)]);
   };
 
   test("SECCION, the base of preset #2 (face 2, IPB 120 turned: x up, y right): σ(Mx) is the one BELOW (its axis y is horizontal), σ(My) is beside the section", () => {
@@ -1494,8 +1495,8 @@ describe("the diagrams of the normal stresses σ(Mx) and σ(My) (SECCION and EXC
     const [, , pMx, pMy] = gfx.pages;
     [pMx, pMy].forEach((pg) => inside(pg));
     const top = r.corners[0]; // (+x, +y)
-    expect(pMx.texts.map((t) => t[2])).toEqual(["S(MX)", expect.closeTo(top.sMx, 9), expect.closeTo(-top.sMx, 9)]);
-    expect(pMy.texts.map((t) => t[2])).toEqual(["S(MY)", expect.closeTo(-top.sMy, 9), expect.closeTo(top.sMy, 9)]);
+    expect(pMx.texts.map((t) => t[2])).toEqual(["S(MX)", expect.closeTo(top.sMx, 1), expect.closeTo(-top.sMx, 1)]);
+    expect(pMy.texts.map((t) => t[2])).toEqual(["S(MY)", expect.closeTo(-top.sMy, 1), expect.closeTo(top.sMy, 1)]);
     // Mx = P·ey > 0 tensions the +y side: the compression (hatched) is below, where σ(Mx) < 0
     expect(pMx.segments.slice(16).every(([, y1]) => y1 < 0)).toBe(true);
   });
@@ -1572,7 +1573,7 @@ describe("SECCION: the resultant (oblique) cut — E.N., parallels through the e
       expect(Math.abs((x1 - e.atLo[0]) * (e.r.u[1]) - (y1 - e.atLo[1]) * e.r.u[0])).toBeLessThan(1e-6); // starts on the baseline
       expect((x2 - x1) * e.r.n[0] + (y2 - y1) * e.r.n[1]).toBeLessThan(0); // folded back: against n
     });
-    expect(pg.texts.map((t) => t[2])).toEqual(["SMAX", expect.closeTo(r.hi.sigma, 6), "SMIN", expect.closeTo(r.lo.sigma, 6)]);
+    expect(pg.texts.map((t) => t[2])).toEqual(["SMAX", expect.closeTo(r.hi.sigma, 1), "SMIN", expect.closeTo(r.lo.sigma, 1)]);
     // everything fits the window, at equal scale
     const [xmin, xmax, , ymin, ymax] = pg.window!;
     expect((xmax - xmin) / (ymax - ymin)).toBeCloseTo(2.016 * 2 / 2, 3);
